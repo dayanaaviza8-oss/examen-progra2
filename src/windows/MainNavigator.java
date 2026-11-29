@@ -14,9 +14,12 @@ public class MainNavigator {
     }
 
     public void setAction(String actionRoute) {
-        if (actionRoute == "login") {
+        // Es un problema comparar Strings con "==" porque "==" compara las referencias en memoria
+        // (si ambos apuntan al mismo objeto) y no el contenido de texto real. Para comparar el
+        // contenido de dos Strings de forma segura en Java siempre se debe usar .equals().
+        if ("login".equals(actionRoute)) {
             showLogin();
-        } else if (actionRoute == "grades") {
+        } else if ("grades".equals(actionRoute)) {
             showGrades();
         }
     }

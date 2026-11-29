@@ -2,16 +2,26 @@ package windows;
 
 import java.awt.BorderLayout;
 import java.awt.Dimension;
+import java.awt.FlowLayout;
+import java.awt.Font;
+import java.awt.GridLayout;
 
 import javax.swing.BorderFactory;
 import javax.swing.JFrame;
+import javax.swing.JLabel;
+import javax.swing.JOptionPane;
 import javax.swing.JScrollPane;
 
+import ui.components.MyButton;
 import ui.components.MyPanel;
-import ui.themes.BaseTheme;
 import ui.components.MyTable;
+import ui.components.MyTextField;
+import ui.themes.BaseTheme;
 
 public class GradesWindow extends JFrame {
+    private MyTable table;
+    private JLabel averageLabel;
+
     public GradesWindow() {
         setTitle("Grades Window");
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
@@ -34,10 +44,100 @@ public class GradesWindow extends JFrame {
                 { "Programming", 95 },
                 { "English", 48 }
         };
-        MyTable table = new MyTable(columns, data, baseTheme);
+        table = new MyTable(columns, data, baseTheme);
         JScrollPane scrollPane = table.inScrollPane();
         panel.add(scrollPane, BorderLayout.CENTER);
 
+        // Panel inferior para el formulario y botones
+        MyPanel bottomPanel = new MyPanel(baseTheme, 10, new GridLayout(2, 1, 0, 10));
+        bottomPanel.setBorder(BorderFactory.createEmptyBorder(10, 10, 10, 10));
+
+        // Fila 1: Campos de texto y botón Agregar
+        MyPanel inputRow = new MyPanel(baseTheme, 0, new FlowLayout(FlowLayout.LEFT, 10, 5));
+        MyTextField subjectField = new MyTextField("Materia", baseTheme);
+        subjectField.setPreferredSize(new Dimension(200, 35));
+
+        MyTextField gradeField = new MyTextField("Nota", baseTheme);
+        gradeField.setPreferredSize(new Dimension(100, 35));
+
+        MyButton addButton = new MyButton("Agregar", baseTheme, 10);
+        addButton.setPreferredSize(new Dimension(110, 35));
+
+        inputRow.add(subjectField);
+        inputRow.add(gradeField);
+        inputRow.add(addButton);
+
+        // Fila 2: Botones Borrar, Promedio y etiqueta de resultado
+        MyPanel actionRow = new MyPanel(baseTheme, 0, new FlowLayout(FlowLayout.LEFT, 10, 5));
+        MyButton deleteButton = new MyButton("Borrar", baseTheme, 10);
+        deleteButton.setPreferredSize(new Dimension(110, 35));
+
+        MyButton averageButton = new MyButton("Promedio", baseTheme, 10);
+        averageButton.setPreferredSize(new Dimension(110, 35));
+
+        averageLabel = new JLabel("Promedio (7B): --");
+        averageLabel.setFont(baseTheme.font(Font.BOLD, 15));
+        averageLabel.setForeground(baseTheme.textOverColor());
+
+        actionRow.add(deleteButton);
+        actionRow.add(averageButton);
+        actionRow.add(averageLabel);
+
+        bottomPanel.add(inputRow);
+        bottomPanel.add(actionRow);
+        panel.add(bottomPanel, BorderLayout.SOUTH);
+
+        // Eventos de los botones
+        addButton.addActionListener(e -> {
+            String subject = subjectField.getText().trim();
+            String gradeText = gradeField.getText().trim();
+
+            if (subject.isEmpty()) {
+                JOptionPane.showMessageDialog(this, "La materia no puede estar vacía.", "Error", JOptionPane.ERROR_MESSAGE);
+                return;
+            }
+
+            int grade;
+            try {
+                grade = Integer.parseInt(gradeText);
+            } catch (NumberFormatException ex) {
+                JOptionPane.showMessageDialog(this, "La nota debe ser un número entero.", "Error", JOptionPane.ERROR_MESSAGE);
+                return;
+            }
+
+            if (grade < 0 || grade > 100) {
+                JOptionPane.showMessageDialog(this, "La nota debe estar entre 0 y 100.", "Error", JOptionPane.ERROR_MESSAGE);
+                return;
+            }
+
+            table.addRow(new Object[] { subject, grade });
+            subjectField.setText("");
+            gradeField.setText("");
+            updateAverage();
+        });
+
+        deleteButton.addActionListener(e -> {
+            boolean removed = table.removeSelectedRow();
+            if (!removed) {
+                JOptionPane.showMessageDialog(this, "Por favor, selecciona una fila para borrar.", "Aviso", JOptionPane.WARNING_MESSAGE);
+            } else {
+                updateAverage();
+            }
+        });
+
+        averageButton.addActionListener(e -> {
+            updateAverage();
+        });
+
         setVisible(true);
+    }
+
+    private void updateAverage() {
+        double avg = table.getAverage();
+        if (avg < 0) {
+            averageLabel.setText("Promedio (7B): No hay notas");
+        } else {
+            averageLabel.setText(String.format("Promedio (7B): %.2f", avg));
+        }
     }
 }
